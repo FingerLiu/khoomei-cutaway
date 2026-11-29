@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>呼麦发声剖面</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans:wght@400;500;700&family=Noto+Serif:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@600;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: an MRI light-box on one screen. Slice left, controls middle, three instrument strips right, three reading notes along the bottom. */
+  color-scheme: dark;
+  --film:#0b1218;      /* air / background, as on a scan */
+  --panel:#121c25;
+  --line:#25333f;
+  --tissue:#3a4754;    /* soft tissue grey */
+  --tissue-2:#4d5b69;
+  --tongue:#74505f;    /* the tongue, set apart from other tissue */
+  --tongue-edge:#c895a6;
+  --bone:#b4bfc8;
+  --ink:#e9eef2;
+  --muted:#93a3b0;
+  --back:#5fc9e2;      /* rear constriction: tongue root / uvula */
+  --front:#f27aa5;     /* front constriction: tongue tip / alveolar ridge */
+  --hot:#ffc24d;       /* whatever is sounding: source, standing wave, focused harmonic */
+  --display:"Noto Serif SC","Songti SC","SimSun",serif;
+  --body:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:"IBM Plex Mono","SFMono-Regular",Menlo,Consolas,monospace;
+}
+html[lang="ja"]{--display:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif;--body:"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif}
+html[lang="en"],html[lang="tyv"]{--display:"Noto Serif",Georgia,"Times New Roman",serif;--body:"Noto Sans","Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--film);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.c-back{color:var(--back)}.c-front{color:var(--front)}.c-hot{color:var(--hot)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+a{color:var(--back);text-underline-offset:3px}
+
+/* ---- the one-screen part ---- */
+.screen{height:100%;min-height:580px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:9px;padding:10px 16px 10px}
+header{display:flex;align-items:center;gap:6px 22px}
+h1{font-family:var(--display);font-weight:900;font-size:clamp(22px,2.3vw,30px);line-height:1.1;letter-spacing:.03em;margin:0;white-space:nowrap}
+.thesis{flex:1 1 0;min-width:0;margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
+.thesis b{color:var(--ink);font-weight:500}
+.hright{display:grid;gap:4px;justify-items:end;flex:none}
+.lang{display:flex;border:1px solid var(--tissue-2);border-radius:4px;overflow:hidden}
+.lang button{appearance:none;background:none;border:0;border-right:1px solid var(--tissue-2);color:var(--muted);font:500 12.5px/1 var(--body);padding:6px 10px;cursor:pointer}
+.lang button:last-child{border-right:0}
+.lang button[aria-pressed="true"]{background:var(--ink);color:var(--film)}
+.more{font-size:12px;white-space:nowrap}
+
+.stage{display:grid;grid-template-columns:minmax(0,.92fr) 312px minmax(0,1fr);gap:10px;min-height:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;min-width:0;min-height:0;display:flex;flex-direction:column}
+.panel h2{font-family:var(--mono);font-weight:500;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0;padding:7px 12px 0;display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+.panel h2 span{font-family:var(--body);font-size:11.5px;letter-spacing:0;text-transform:none}
+.panel svg{display:block;flex:1 1 0;min-height:0;width:100%}
+.cutp{background:var(--film)}
+#cut{touch-action:none;user-select:none;-webkit-user-select:none}
+#cut text{font-family:var(--body);font-size:12px;fill:var(--ink)}
+#cut .anat{fill:var(--muted);font-size:11.5px;paint-order:stroke;stroke:var(--film);stroke-width:3px;stroke-opacity:.75;stroke-linejoin:round}
+#cut .tng{fill:var(--ink);font-size:11.5px;paint-order:stroke;stroke:var(--tongue);stroke-width:3px;stroke-linejoin:round}
+.handle{cursor:grab}.handle:active{cursor:grabbing}
+.right{display:grid;grid-template-rows:minmax(0,1.3fr) minmax(0,.82fr) minmax(0,1fr);gap:10px;min-height:0;min-width:0}
+.plot text{font-family:var(--mono);font-size:11.5px;fill:var(--muted)}
+.plot .lbl{font-family:var(--body);font-size:12px}
+
+.side{overflow:auto}
+.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));flex:none}
+.tabs button{appearance:none;background:none;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);color:var(--muted);font:inherit;padding:7px 10px 7px;cursor:pointer;text-align:left;line-height:1.2;min-width:0}
+.tabs button:nth-child(2n){border-right:0}
+.tabs button b{display:block;font-family:var(--display);font-weight:600;font-size:15.5px;color:var(--ink);letter-spacing:.03em}
+.tabs button[aria-pressed="true"]{background:#1a2733;box-shadow:inset 0 -2px 0 var(--hot)}
+.tabs button:hover b{color:var(--hot)}
+.info{margin:0;padding:7px 12px 8px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;border-bottom:1px solid var(--line);font-size:12px;line-height:1.42;flex:none}
+.info dt{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--muted);padding-top:2px;white-space:nowrap}
+.info dd{margin:0;color:#cfd8de}
+.controls{padding:9px 12px 10px;display:grid;gap:8px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.lab{flex:0 0 100%;color:var(--muted);font-size:12px;line-height:1.3;display:flex;justify-content:space-between;gap:8px}
+.lab2{color:var(--muted);font-size:12px;margin-right:4px}
+.lab .hint{font-size:11.5px;text-align:right}
+.btn{appearance:none;font:500 13.5px/1.2 var(--body);color:var(--film);background:var(--hot);border:0;border-radius:4px;padding:7px 14px;cursor:pointer}
+.btn.ghost{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--tissue-2)}
+.btn.ghost:hover{box-shadow:inset 0 0 0 1px var(--hot)}
+.btn[aria-pressed="true"]{background:var(--ink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chips button{appearance:none;font-family:var(--mono);font-size:12.5px;line-height:1.3;min-width:36px;padding:4px 0;background:none;color:var(--ink);border:1px solid var(--tissue-2);border-radius:3px;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--hot);border-color:var(--hot);color:var(--film);font-weight:500}
+.chips button:disabled{opacity:.35;cursor:not-allowed}
+.chips.seg button{font-family:var(--body);padding:4px 10px}
+.chips[hidden]{display:none}
+#vow button{font-family:var(--body);font-size:14.5px;min-width:30px;padding:2px 7px 3px}
+html[lang="en"] #vow button{font-size:12.5px;padding:4px 6px}
+#vow button small{font-family:var(--mono);font-size:10.5px;margin-left:4px;opacity:.7}
+.sl{display:grid;grid-template-columns:5.8em minmax(0,1fr) auto;align-items:center;gap:8px}
+.sl label{font-size:12px;color:var(--muted);line-height:1.2}
+.sl input{width:100%;min-width:0;accent-color:var(--hot);margin:0}
+.sl input.b{accent-color:var(--back)}.sl input.f{accent-color:var(--front)}
+.sl{min-height:22px}
+.sl output{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink);text-align:right;min-width:5.4em;white-space:nowrap}
+
+.read{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;padding:3px 12px 0;flex:none}
+.read .big{font-family:var(--display);font-weight:600;font-size:17px;color:var(--hot);letter-spacing:.02em}
+.read .num{font-family:var(--mono);font-size:11.5px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.read .num b{color:var(--ink);font-weight:500}
+.pill{font-size:11.5px;border-radius:99px;padding:0 9px;border:1px solid var(--tissue-2);color:var(--muted)}
+.pill.on{border-color:var(--hot);color:var(--film);background:var(--hot);font-weight:500}
+
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.notes article{border-top:2px solid var(--tissue-2);padding-top:6px;min-width:0}
+.notes h3{font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.03em;margin:0 0 2px;line-height:1.35}
+.notes h3 small{font-family:var(--mono);font-weight:400;font-size:10.5px;letter-spacing:.1em;color:var(--muted);margin-right:8px;white-space:nowrap}
+.notes p{margin:0;font-size:12px;line-height:1.48;color:#c6d0d8}
+
+/* ---- below the fold ---- */
+.below{max-width:1000px;padding:8px 16px 56px}
+.sec{margin-top:26px}
+.sec h3{font-family:var(--display);font-weight:600;font-size:19px;letter-spacing:.04em;margin:0 0 8px;text-wrap:balance}
+.refs{margin:0;padding:0;list-style:none;display:grid;gap:8px;max-width:86ch}
+.refs li{padding-left:1.2em;text-indent:-1.2em;color:#c6d0d8;font-size:14px}
+.caveat{font-size:13.5px;color:var(--muted);max-width:86ch;margin:0 0 8px}
+
+/* small or short screens: stack and scroll */
+@media (max-width:1060px),(max-height:560px){
+  .screen{height:auto;min-height:0}
+  header{flex-wrap:wrap}
+  .thesis{flex-basis:100%;order:3}
+  .hright{margin-left:auto}
+  .stage{grid-template-columns:minmax(0,1fr)}
+  .right{grid-template-rows:none}
+  .panel svg{flex:none;height:auto}
+  #spec{height:190px}#area{height:124px}#lar{height:150px}
+  .side{overflow:visible}
+  .notes{grid-template-columns:minmax(0,1fr);gap:12px}
+}
+@media (max-width:420px){h1{white-space:normal}}
+</style>
+</head>
+<body>
+<div class="screen">
+<header>
+  <h1 data-i="title"></h1>
+  <p class="thesis" data-i="thesis"></p>
+  <div class="hright">
+    <div class="lang" id="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="zh">中文</button>
+      <button type="button" data-lang="en">English</button>
+      <button type="button" data-lang="ja">日本語</button>
+      <button type="button" data-lang="tyv">Тыва</button>
+    </div>
+    <a class="more" href="#refs" data-i="more"></a>
+  </div>
+</header>
+
+<div class="stage">
+  <section class="panel cutp">
+    <svg id="cut" viewBox="0 50 500 550" role="img" aria-label="Midsagittal vocal tract"></svg>
+  </section>
+
+  <section class="panel side">
+    <div class="tabs" id="tabs">
+      <button type="button" data-preset="vowel"><b data-i="tab_vowel"></b></button>
+      <button type="button" data-preset="khoomei"><b data-i="tab_khoomei"></b></button>
+      <button type="button" data-preset="sygyt"><b data-i="tab_sygyt"></b></button>
+      <button type="button" data-preset="kargyraa"><b data-i="tab_kargyraa"></b></button>
+    </div>
+    <dl class="info">
+      <dt data-i="i_lar"></dt><dd id="iLar"></dd>
+      <dt data-i="i_tract"></dt><dd id="iTract"></dd>
+      <dt data-i="i_sound"></dt><dd id="iSound"></dd>
+    </dl>
+    <div class="controls">
+      <div class="row">
+        <button type="button" class="btn" id="play" aria-pressed="false"></button>
+        <button type="button" class="btn ghost" id="melody" data-i="melody"></button>
+      </div>
+      <div class="row">
+        <div class="lab"><span id="harmlab"></span><span class="hint" id="followhint"></span></div>
+        <div class="chips" id="harm" role="group"></div>
+        <div class="chips" id="vow" role="group" hidden></div>
+      </div>
+      <div class="row">
+        <span class="lab2" data-i="phon"></span>
+        <div class="chips seg" id="phon" role="group">
+          <button type="button" data-phon="modal" data-i="ph_modal"></button>
+          <button type="button" data-phon="pressed" data-i="ph_pressed"></button>
+          <button type="button" data-phon="kargyraa" data-i="ph_kargyraa"></button>
+        </div>
+      </div>
+      <div class="sl"><label for="f0" data-i="s_f0"></label><input type="range" id="f0" min="100" max="180" step="1"><output id="f0o" for="f0"></output></div>
+      <div class="sl"><label for="cp" class="c-back" data-i="s_cp"></label><input type="range" class="b" id="cp" min="0" max="1000" step="1"><output id="cpo" for="cp"></output></div>
+      <div class="sl"><label for="co" class="c-front" data-i="s_co"></label><input type="range" class="f" id="co" min="0" max="1000" step="1"><output id="coo" for="co"></output></div>
+      <div class="sl"><label for="lip" data-i="s_lip"></label><input type="range" id="lip" min="0" max="1000" step="1"><output id="lipo" for="lip"></output></div>
+    </div>
+  </section>
+
+  <div class="right">
+    <section class="panel">
+      <h2><b data-i="p_spec"></b><span data-i="p_spec_s"></span></h2>
+      <div class="read">
+        <span class="big" id="rHarm"></span>
+        <span class="pill" id="rPill"></span>
+        <span class="num" id="rDelta"></span>
+        <span class="num" id="rER"></span>
+        <span class="num" id="rForm"></span>
+      </div>
+      <svg id="spec" class="plot" role="img" aria-label="Spectrum"></svg>
+    </section>
+    <section class="panel">
+      <h2><b data-i="p_area"></b><span data-i="p_area_s"></span></h2>
+      <svg id="area" class="plot" role="img" aria-label="Area function"></svg>
+    </section>
+    <section class="panel">
+      <h2><b data-i="p_lar"></b><span id="larCap"></span></h2>
+      <svg id="lar" class="plot" role="img" aria-label="Larynx"></svg>
+    </section>
+  </div>
+</div>
+
+<div class="notes">
+  <article><h3><small data-i="n1k"></small><span data-i="n1t"></span></h3><p data-i="n1"></p></article>
+  <article><h3><small data-i="n2k"></small><span data-i="n2t"></span></h3><p data-i="n2"></p></article>
+  <article><h3><small data-i="n3k"></small><span data-i="n3t"></span></h3><p data-i="n3"></p></article>
+</div>
+</div>
+
+<div class="below">
+<section class="sec" id="refs">
+  <h3 data-i="refs"></h3>
+  <ul class="refs" id="reflist"></ul>
+</section>
+<section class="sec">
+  <h3 data-i="model"></h3>
+  <p class="caveat" data-i="m1"></p>
+  <p class="caveat" data-i="m2"></p>
+  <p class="caveat" data-i="trnote"></p>
+</section>
+</div>
+
+<script>
+/*CORE*/
+const TAB = /*TABLES*/;
+/*I18N*/
+
+/* ===== presets and state ===== */
+const BASE = { base: 3.2, phar: 0, cav: 0, cavPos: 10, cavW: 2, epi: 0.8, cpPos: 7, cpA: 3.2, coPos: 13.2, coA: 3.2, frontA: 3.2, lip: 2.6, apical: 0 };
+/* Each interface language shows its own vowels. Shapes were fitted so that F1/F2 land near typical adult male values for each vowel quality. */
+const VPAR = {"zh":{"a":{"phar":-0.7,"cav":1.3,"cavPos":12,"cavW":2.6,"cpPos":5.79,"cpA":0.92,"coPos":13.2,"coA":4,"frontA":3.91,"lip":3.4},"o":{"phar":-0.3,"cav":1.5,"cavPos":12.5,"cavW":2.4,"cpPos":6.68,"cpA":0.25,"coPos":13.27,"coA":3.28,"frontA":3.12,"lip":0.59},"e":{"phar":0.22,"cav":0.4,"cavPos":11.94,"cavW":2,"cpPos":7.42,"cpA":0.65,"coPos":13.19,"coA":2.93,"frontA":3.5,"lip":1.69},"i":{"phar":1.18,"cav":-0.75,"cavPos":10.8,"cavW":2.07,"cpPos":6.78,"cpA":6.29,"coPos":12.6,"coA":0.25,"frontA":0.8,"lip":3.01},"u":{"phar":0.8,"cav":1.62,"cavPos":12.24,"cavW":2,"cpPos":8.02,"cpA":0.25,"coPos":13.31,"coA":3.21,"frontA":3.31,"lip":0.25},"v":{"phar":0.97,"cav":-0.56,"cavPos":10.65,"cavW":2,"cpPos":6.95,"cpA":5.52,"coPos":12.45,"coA":0.25,"frontA":0.8,"lip":0.88}},"en":{"i":{"phar":1.23,"cav":-0.75,"cavPos":10.78,"cavW":2,"cpPos":6.74,"cpA":6.81,"coPos":12.65,"coA":0.25,"frontA":0.8,"lip":2.53},"I":{"phar":0.48,"cav":-0.21,"cavPos":10,"cavW":2,"cpPos":6.76,"cpA":6.33,"coPos":12.5,"coA":0.74,"frontA":1.59,"lip":2.64},"E":{"phar":-0.33,"cav":0.01,"cavPos":10,"cavW":2,"cpPos":6.4,"cpA":4.94,"coPos":12.6,"coA":1.63,"frontA":2.6,"lip":3.14},"ae":{"phar":-0.72,"cav":-0.06,"cavPos":12.5,"cavW":2,"cpPos":5.75,"cpA":2.89,"coPos":12.64,"coA":2.48,"frontA":3.65,"lip":3.4},"A":{"phar":-0.7,"cav":1.14,"cavPos":12.13,"cavW":2.6,"cpPos":5.5,"cpA":0.37,"coPos":13.2,"coA":4,"frontA":4,"lip":3.4},"O":{"phar":-0.4,"cav":1.29,"cavPos":12.72,"cavW":2.4,"cpPos":6.2,"cpA":0.25,"coPos":13.2,"coA":3.4,"frontA":3.45,"lip":1.2},"U":{"phar":0.45,"cav":0.55,"cavPos":12.17,"cavW":2.03,"cpPos":7.8,"cpA":0.6,"coPos":13.2,"coA":2.46,"frontA":3.87,"lip":0.7},"u":{"phar":0.99,"cav":0.3,"cavPos":12.48,"cavW":2,"cpPos":8.47,"cpA":0.25,"coPos":13.09,"coA":1.71,"frontA":2.86,"lip":0.25},"V":{"phar":-0.72,"cav":0.51,"cavPos":12,"cavW":2.4,"cpPos":5.97,"cpA":0.6,"coPos":13.2,"coA":3.4,"frontA":3.48,"lip":2.8}},"tyv":{"a":{"phar":-0.7,"cav":1.3,"cavPos":12.39,"cavW":2.6,"cpPos":5.54,"cpA":0.82,"coPos":13.2,"coA":4,"frontA":4,"lip":3.4},"e":{"phar":0.11,"cav":0,"cavPos":10,"cavW":2,"cpPos":6.5,"cpA":5.44,"coPos":12.5,"coA":1.01,"frontA":1.93,"lip":2.94},"y":{"phar":1.28,"cav":-0.75,"cavPos":11.28,"cavW":1.88,"cpPos":7.78,"cpA":1.62,"coPos":13.2,"coA":2.1,"frontA":2.36,"lip":0.9},"i":{"phar":1.19,"cav":-0.73,"cavPos":10.67,"cavW":2.02,"cpPos":6.82,"cpA":6.39,"coPos":12.54,"coA":0.25,"frontA":0.8,"lip":2.63},"o":{"phar":-0.26,"cav":1.41,"cavPos":12.5,"cavW":2.4,"cpPos":6.59,"cpA":0.25,"coPos":13.27,"coA":3.32,"frontA":3.09,"lip":0.7},"oe":{"phar":0.5,"cav":0.07,"cavPos":9.99,"cavW":2,"cpPos":6.5,"cpA":3.26,"coPos":12.6,"coA":1.27,"frontA":2.32,"lip":0.93},"u":{"phar":0.8,"cav":0.75,"cavPos":12.22,"cavW":2.11,"cpPos":7.89,"cpA":0.25,"coPos":13.2,"coA":3.64,"frontA":3.71,"lip":0.25},"ue":{"phar":1,"cav":-0.14,"cavPos":10,"cavW":2,"cpPos":6.72,"cpA":5.92,"coPos":12.55,"coA":0.25,"frontA":0.97,"lip":0.67}},"ja":{"a":{"phar":-0.75,"cav":1.06,"cavPos":12.86,"cavW":2.6,"cpPos":6.1,"cpA":0.58,"coPos":13.2,"coA":4,"frontA":4,"lip":3.4},"i":{"phar":1.1,"cav":-0.4,"cavPos":10.62,"cavW":2,"cpPos":6.81,"cpA":7,"coPos":12.4,"coA":0.28,"frontA":0.8,"lip":2.7},"u":{"phar":1.2,"cav":-0.7,"cavPos":10.4,"cavW":2,"cpPos":8.44,"cpA":1.6,"coPos":13.17,"coA":2.1,"frontA":2.2,"lip":0.4},"e":{"phar":-0.17,"cav":0,"cavPos":10,"cavW":2,"cpPos":6.5,"cpA":6.2,"coPos":12.46,"coA":1.2,"frontA":2.06,"lip":3.32},"o":{"phar":-0.04,"cav":1.8,"cavPos":12.5,"cavW":2.4,"cpPos":6.72,"cpA":0.25,"coPos":13.4,"coA":3.66,"frontA":3.53,"lip":0.8}}};
+/* [key, label, small label, IPA] */
+const VSETS = {
+  zh: [['a', '啊', 'a', 'a'], ['o', '喔', 'o', 'o'], ['e', '鹅', 'e', 'ɤ'], ['i', '衣', 'i', 'i'], ['u', '乌', 'u', 'u'], ['v', '迂', 'ü', 'y']],
+  en: [['i', 'beat', '', 'i'], ['I', 'bit', '', 'ɪ'], ['E', 'bet', '', 'ɛ'], ['ae', 'bat', '', 'æ'], ['A', 'hot', '', 'ɑ'], ['O', 'bought', '', 'ɔ'], ['U', 'book', '', 'ʊ'], ['u', 'boot', '', 'u'], ['V', 'but', '', 'ʌ']],
+  ja: [['a', 'あ', 'a', 'a'], ['i', 'い', 'i', 'i'], ['u', 'う', 'u', 'ɯ'], ['e', 'え', 'e', 'e'], ['o', 'お', 'o', 'o']],
+  tyv: [['a', 'а', '', 'a'], ['e', 'э', '', 'e'], ['y', 'ы', '', 'ɯ'], ['i', 'и', '', 'i'], ['o', 'о', '', 'o'], ['oe', 'ө', '', 'ø'], ['u', 'у', '', 'u'], ['ue', 'ү', '', 'y']]
+};
+const vowelShape = v => ({ ...BASE, ...VPAR[S.lang][v] });
+const PRE = {
+  vowel:    { phon: 'modal',    f0: 150, n: 0,  p: { ...BASE } },
+  khoomei:  { phon: 'pressed',  f0: 150, n: 8,  p: { ...BASE, epi: 0.5, coA: 0.3, frontA: 3, cav: 0.7, cavPos: 12.0, cavW: 1.0, apical: 1 } },
+  sygyt:    { phon: 'pressed',  f0: 150, n: 10, p: { ...BASE, epi: 0.5, coA: 0.04, frontA: 2, cav: 0.9, cavPos: 12.0, cavW: 1.0, apical: 1 } },
+  kargyraa: { phon: 'kargyraa', f0: 130, n: 0,  p: { ...BASE, epi: 0.55, cpPos: 6, cpA: 0.5, cav: 1.5, cavPos: 12, cavW: 2.6, phar: -0.4, lip: 1.5 } }
+};
+const CO_R = [0.03, 4];
+const REFS = [
+  ['Bergevin et al. (2020). <a href="https://elifesciences.org/articles/50476">Overtone focusing in biphonic Tuvan throat singing</a>. eLife 9:e50476.', 'r1'],
+  ['Levin &amp; Edgerton (1999). <a href="https://www.scientificamerican.com/article/the-throat-singers-of-tuv/">The Throat Singers of Tuva</a>. Scientific American 281(3).', 'r2'],
+  ['Adachi &amp; Yamada (1999). <a href="https://results.atr.jp/35th/techreport/TR-H-0265/index.html">An acoustical study of sound production in biphonic singing, Xöömij</a>. ATR TR-H-0265.', 'r3'],
+  ['Sakakibara et al. (2002). <a href="https://acoustics.org/pressroom/httpdocs/144th/Sakakibara.htm">Observation of laryngeal movements for throat singing</a>. ASA lay-language paper.', 'r4'],
+  ['Lindestad et al. (2001). Voice source characteristics in Mongolian “throat singing”. Journal of Voice 15(1):78–85.', 'r5'],
+  ['Bailly, Henrich &amp; Pelorson (2010). <a href="https://hal.science/hal-00481069">Vocal fold and ventricular fold vibration in period-doubling phonation</a>. JASA 127(5):3212–3222.', 'r6'],
+  ['Grawunder (2009). <a href="https://pure.mpg.de/pubman/item/item_1626182_3">On the Physiology of Voice Production in South-Siberian Throat Singing</a>. Frank &amp; Timme, Berlin.', 'r8'],
+  ['Jameson Hodge. <a href="https://www.chimera.audio/">CHIMERA</a>.', 'r7']
+];
+let S = { lang: 'zh', preset: 'sygyt', phon: 'pressed', f0: 150, n: 10, follow: true, vowel: null, p: { ...PRE.sygyt.p } };
+const $ = id => document.getElementById(id);
+const t = (k, v) => { let s = L[S.lang][k]; if (s == null) s = L.zh[k] || ''; if (v) for (const q in v) s = s.replace('{' + q + '}', v[q]); return s; };
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const COL = { film: css('--film'), panel: css('--panel'), line: css('--line'), tissue: css('--tissue'), tissue2: css('--tissue-2'), tongue: css('--tongue'), tongueEdge: css('--tongue-edge'), bone: css('--bone'), ink: css('--ink'), muted: css('--muted'), back: css('--back'), front: css('--front'), hot: css('--hot') };
+const NOTE = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const noteName = f => { const m = Math.round(69 + 12 * Math.log2(f / 440)); return NOTE[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); };
+const logMap = (v, r) => r[0] * Math.pow(r[1] / r[0], v / 1000), logInv = (x, r) => Math.round(1000 * Math.log(x / r[0]) / Math.log(r[1] / r[0]));
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function svgText(parent, attrs, str) {  // '\n' makes a second line
+  const e = el('text', attrs, parent), parts = String(str).split('\n');
+  if (parts.length === 1) e.textContent = str; else parts.forEach((s, i) => { const sp = el('tspan', { x: attrs.x, dy: i ? 14 : 0 }, e); sp.textContent = s; });
+  return e;
+}
+
+/* ===== cutaway geometry (cm; face to the left) ===== */
+const SC = 34, X0 = 0.5, Y0 = 2.2;
+const XW = 11.22, CY = 8.8, RAD = 2.6, LPH = 7.5, YG = CY + LPH, S2 = LPH + Math.PI * RAD / 2, KD = 0.75;
+const px = (x, y) => [(x - X0) * SC, (y - Y0) * SC];
+const P2 = (x, y) => { const q = px(x, y); return q[0].toFixed(1) + ',' + q[1].toFixed(1); };
+function wall(s) {                    // fixed wall: rear pharynx, velum, palate; n points into the airway
+  if (s <= LPH) return { x: XW, y: YG - s, nx: -1, ny: 0 };
+  if (s <= S2) { const th = (s - LPH) / RAD; return { x: XW - RAD + RAD * Math.cos(th), y: CY - RAD * Math.sin(th), nx: -Math.cos(th), ny: Math.sin(th) }; }
+  const u = s - S2, q = clamp((u - 1.2) / 1.8, 0, 1);
+  return { x: XW - RAD - u, y: CY - RAD + 0.8 * q * q * (3 - 2 * q), nx: 0, ny: 1 };
+}
+const widthOf = (A, s) => { let d = 2 * KD * Math.sqrt(A / Math.PI); if (s > LPH - 0.6 && s < S2 + 0.4) d = Math.min(d, RAD - 0.3); return d; };
+const areaOfWidth = d => Math.PI * (d / (2 * KD)) ** 2;
+/* Display only: round the tongue surface the way soft tissue is round, while every constriction keeps its true gap. */
+function drawnWidths(a, tipAt) {
+  const d = new Float64Array(N + 1); for (let i = 0; i <= N; i++) d[i] = widthOf(a[Math.min(i, N - 1)], i * DX);
+  const lo = 12, hi = N - 5, g = Float64Array.from(d), out = Float64Array.from(d);
+  for (let i = lo; i <= hi; i++) { let s = 0, w = 0; for (let k = -6; k <= 6; k++) { const j = clamp(i + k, lo - 2, hi + 2), q = Math.exp(-((k / 2.4) ** 2)); s += q * d[j]; w += q; } g[i] = s / w; }
+  /* at each real constriction, pull the rounded surface back so that its closest point shows the true gap */
+  const mins = [];
+  for (let i = lo + 1; i < hi; i++) if (g[i] <= g[i - 1] && g[i] < g[i + 1]) { let mx = 0, dm = d[i]; for (let j = Math.max(lo, i - 9); j <= Math.min(hi, i + 9); j++) { mx = Math.max(mx, g[j]); if (Math.abs(j - i) <= 2) dm = Math.min(dm, d[j]); } if (g[i] < .8 * mx && g[i] > dm) mins.push([i, g[i] - dm]); }
+  for (let i = lo; i <= hi; i++) {
+    let c = 0; for (const m of mins) c = Math.max(c, m[1] * Math.exp(-((((i - m[0]) * DX) / 0.75) ** 2)));
+    const e = clamp((i - lo) / 3, 0, 1) * clamp((hi - i) / 3, 0, 1); out[i] = d[i] * (1 - e) + Math.max(g[i] - c, 0.04) * e;
+  }
+  if (tipAt) {   /* a raised tongue tip is a rounded lobe: round over the top, steep on its front face */
+    const iA = Math.round(tipAt / DX), iF = Math.min(hi, iA + 5), dA = out[iA], dF = out[iF];
+    if (dF > dA + .25) for (let i = iA; i <= iF; i++) out[i] = dA + (dF - dA) * Math.pow((i - iA) / (iF - iA), 2.6);
+  }
+  return out;
+}
+function smooth(pts) {                // Catmull-Rom to cubic Bezier, open path
+  const n = pts.length, g = i => pts[clamp(i, 0, n - 1)]; let d = 'M' + P2(pts[0][0], pts[0][1]);
+  for (let i = 0; i < n - 1; i++) { const p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2);
+    d += 'C' + P2(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6) + ' ' + P2(p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6) + ' ' + P2(p2[0], p2[1]); }
+  return d;
+}
+
+const cut = $('cut'); let G = {};
+function tag(parent, color) {         // label on a dark plate, readable over tissue or air
+  const g = el('g', {}, parent), r = el('rect', { rx: 3, height: 20, fill: COL.film, 'fill-opacity': .86, stroke: color, 'stroke-width': 1 }, g), tx = el('text', { fill: color }, g);
+  let w = 0, last = null;
+  return { g, width(txt) { if (txt !== last) { tx.textContent = txt; last = txt; w = tx.getComputedTextLength() + 12; r.setAttribute('width', w); } return w; },
+    at(x, y) { r.setAttribute('x', x); r.setAttribute('y', y - 14); tx.setAttribute('x', x + 6); tx.setAttribute('y', y); } };
+}
+function buildCut() {
+  el('rect', { x: 0, y: 50, width: 500, height: 550, fill: COL.film }, cut);
+  const face = [[4.0, 1.6], [3.55, 3.3], [3.5, 4.3], [2.7, 5.25], [1.55, 6.0], [2.05, 6.45], [2.85, 6.5], [2.3, 6.8], [2.55, 7.0], [3.05, 7.1], [3.05, 8.9], [2.75, 9.9], [3.2, 10.8], [4.4, 11.3], [7.6, 11.7], [8.5, 12.6], [8.45, 14.2], [8.05, 15.4], [8.5, 16.6], [8.7, 18.4], [8.7, 21]];
+  const back = [[15.6, 21], [15.1, 15], [15.5, 10.5], [16.2, 6.5], [16.7, 1.6]];
+  el('path', { d: smooth(face) + 'L' + back.map(p => P2(p[0], p[1])).join('L') + 'Z', fill: COL.tissue }, cut);
+  for (let y = 7.3; y < 19.6; y += 1.9) { const q = px(11.8, y); el('rect', { x: q[0], y: q[1], width: 1.55 * SC, height: 1.5 * SC, rx: 9, fill: COL.tissue2, 'fill-opacity': .75 }, cut); }
+  el('path', { d: 'M' + [[10.5, 6.25], [9.2, 5.3], [5.4, 4.95], [3.7, 5.55], [3.55, 5.95], [5.6, 5.72], [9.6, 5.95]].map(p => P2(p[0], p[1])).join('L') + 'Z', fill: COL.film, 'fill-opacity': .62 }, cut);
+  { const q = px(XW - 1.45, YG); el('rect', { x: q[0], y: q[1], width: 1.45 * SC, height: 5 * SC, fill: COL.film }, cut); }
+  G.air = el('path', { fill: COL.film }, cut);
+  G.press = el('g', {}, cut); G.cells = [];
+  for (let i = 0; i < N / 2; i++) G.cells.push(el('path', { fill: COL.hot, 'fill-opacity': 0 }, G.press));
+  let d = ''; for (let s = 10.6; s <= 15.9; s += 0.2) { const w = wall(s); d += (d ? 'L' : 'M') + P2(w.x - w.nx * 0.2, w.y - w.ny * 0.2); }
+  el('path', { d, fill: 'none', stroke: COL.bone, 'stroke-width': 4, 'stroke-opacity': .5, 'stroke-linecap': 'round' }, cut);
+  { const q = px(3.66, 6.2); el('rect', { x: q[0], y: q[1], width: .3 * SC, height: .8 * SC, rx: 3, fill: COL.bone }, cut); }
+  { const q = px(4.05, 9.8); el('ellipse', { cx: q[0], cy: q[1], rx: .46 * SC, ry: 1.05 * SC, transform: `rotate(-10 ${q[0]} ${q[1]})`, fill: COL.bone, 'fill-opacity': .3 }, cut); }   /* chin bone */
+  { const q = px(8.6, 11.55); el('ellipse', { cx: q[0], cy: q[1], rx: .34 * SC, ry: .2 * SC, fill: COL.bone, 'fill-opacity': .55 }, cut); }   /* hyoid */
+  { const a = wall(8.7), b = wall(8.0), m = [(a.x + b.x) / 2 - .42, (a.y + b.y) / 2 + .82]; el('path', { d: 'M' + P2(a.x, a.y) + 'Q' + P2(m[0] - .12, m[1] - .1) + ' ' + P2(m[0], m[1]) + 'Q' + P2(m[0] + .2, m[1] - .05) + ' ' + P2(b.x, b.y) + 'Z', fill: COL.tissue, stroke: COL.tissue2, 'stroke-width': 1.5 }, cut); }   /* uvula */
+  G.tooth = el('rect', { width: .3 * SC, height: .85 * SC, rx: 3, fill: COL.bone }, cut);
+  G.lowlip = el('ellipse', { rx: .62 * SC, ry: .46 * SC, fill: COL.tissue }, cut);
+  { const defs = el('defs', {}, cut), q = px(6.9, 11.3), gr = el('radialGradient', { id: 'tgrad', gradientUnits: 'userSpaceOnUse', cx: q[0], cy: q[1], r: 4.3 * SC }, defs);   /* the tongue body merges into the floor of the mouth */
+    [[0, COL.tissue], [.24, COL.tissue], [.6, COL.tongue], [1, COL.tongue]].forEach(s => el('stop', { offset: s[0], 'stop-color': s[1] }, gr)); }
+  G.tongue = el('path', { fill: 'url(#tgrad)' }, cut);
+  G.tsurf = el('path', { fill: 'none', stroke: COL.tongueEdge, 'stroke-width': 2.4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, cut);
+  G.epig = el('path', { fill: 'none', stroke: COL.bone, 'stroke-width': 3, 'stroke-opacity': .7, 'stroke-linecap': 'round' }, cut);
+  G.peak = el('circle', { r: 6, fill: 'none', stroke: COL.ink, 'stroke-width': 1.6 }, cut);
+  G.rings = [0, 1].map(() => el('circle', { fill: 'none', stroke: COL.hot, 'stroke-width': 2 }, cut));
+  G.rings2 = [0, 1].map(() => el('circle', { fill: 'none', stroke: COL.hot, 'stroke-width': 2, 'stroke-dasharray': '5 4' }, cut));
+  G.arcs = [0, 1, 2].map(() => el('path', { fill: 'none', stroke: COL.hot, 'stroke-width': 2, 'stroke-linecap': 'round' }, cut));
+  G.vtf = el('path', { fill: 'none', 'stroke-width': 4, 'stroke-linecap': 'round' }, cut);
+  G.vf = el('path', { fill: 'none', stroke: COL.hot, 'stroke-width': 4, 'stroke-linecap': 'round' }, cut);
+  const A = (key, x, y, anchor) => { const q = px(x, y); return svgText(cut, { x: q[0], y: q[1], class: 'anat', 'text-anchor': anchor || 'start' }, t(key)); };
+  A('c_nasal', 4.6, 4.6); A('c_velum', 11.2, 6.2); A('c_spine', 12.58, 12.6, 'middle');
+  { const q = px(XW + .2, 18.75); svgText(cut, { x: q[0], y: q[1], class: 'anat' }, t('c_trachea')); }
+  G.tEpi = A('c_epig', 0, 0, 'end'); G.tPhar = A('c_phar', 0, 0, 'middle');
+  G.tDor = svgText(cut, { x: 0, y: 0, 'text-anchor': 'middle', class: 'tng' }, t('c_dorsum'));
+  G.tTip = svgText(cut, { x: 0, y: 0, 'text-anchor': 'middle', class: 'tng' }, t('c_tip')); G.tRoot = svgText(cut, { x: 0, y: 0, 'text-anchor': 'middle', class: 'tng' }, t('c_root'));
+  G.leadCp = el('line', { stroke: COL.back, 'stroke-width': 1, 'stroke-opacity': .8 }, cut);
+  G.lead = [0, 1].map(() => el('line', { stroke: COL.muted, 'stroke-width': 1 }, cut));
+  G.tVtf = tag(cut, COL.muted); G.tVf = tag(cut, COL.hot);
+  /* key: what is sounding, bottom left */
+  const ky = [514, 536, 558, 580], kx = 34;
+  el('circle', { cx: 18, cy: ky[0] - 4, r: 3, fill: 'none', stroke: COL.hot, 'stroke-width': 2 }, cut); el('circle', { cx: 18, cy: ky[0] - 4, r: 8, fill: 'none', stroke: COL.hot, 'stroke-width': 1.5, 'stroke-opacity': .55 }, cut);
+  el('rect', { x: 8, y: ky[1] - 10, width: 20, height: 12, fill: COL.hot, 'fill-opacity': .7 }, cut); el('circle', { cx: 18, cy: ky[1] - 4, r: 4, fill: 'none', stroke: COL.ink, 'stroke-width': 1.4 }, cut);
+  for (const r of [5, 10, 15]) el('path', { d: `M${26 - r * .64},${ky[2] - 4 + r * .77}A${r},${r} 0 0 1 ${26 - r * .64},${ky[2] - 4 - r * .77}`, fill: 'none', stroke: COL.hot, 'stroke-width': 1.6, 'stroke-opacity': 1 - r / 22 }, cut);
+  el('rect', { x: 8, y: ky[3] - 10, width: 20, height: 12, rx: 5, fill: COL.tongue, stroke: COL.tongueEdge, 'stroke-width': 1.5 }, cut);
+  ['k_src', 'k_res', 'k_out', 'k_tongue'].forEach((k, i) => svgText(cut, { x: kx, y: ky[i], style: 'font-size:11.5px', fill: COL.ink }, t(k)));
+  G.tLip = tag(cut, COL.muted); G.tCo = tag(cut, COL.front); G.tCp = tag(cut, COL.back);
+  const H = (color, key) => { const g = el('g', { class: 'handle', 'data-h': key }, cut); el('circle', { r: 20, fill: 'transparent' }, g); el('circle', { r: 8.5, fill: color, stroke: COL.film, 'stroke-width': 2.5 }, g); el('circle', { r: 12.5, fill: 'none', stroke: color, 'stroke-opacity': .55 }, g); return g; };
+  G.hLip = H(COL.ink, 'lip'); G.hCo = H(COL.front, 'co'); G.hCp = H(COL.back, 'cp');
+}
+let GEO = null;                       // geometry the animation loop needs
+function drawCut(a, Pp) {
+  const out = [], inn = [];
+  const dw = drawnWidths(a, S.p.apical && S.p.coA < 1 ? S.p.coPos : 0);
+  for (let i = 0; i <= N; i++) { const s = i * DX, w = wall(s), d = dw[i]; out.push([w.x, w.y]); inn.push([w.x + w.nx * d, w.y + w.ny * d]); }
+  const lipY = inn[N][1], at = s => { const i = clamp(Math.round(s / DX), 0, N); return { x: inn[i][0], y: inn[i][1] }; };
+  G.air.setAttribute('d', 'M' + out.map(p => P2(p[0], p[1])).join('L') + 'L' + P2(0.2, out[N][1]) + 'L' + P2(0.2, lipY) + 'L' + inn.slice().reverse().map(p => P2(p[0], p[1])).join('L') + 'Z');
+  let pm = 0, ipk = 14; for (let i = 0; i <= N; i++) { if (Pp[i] > pm) pm = Pp[i]; if (i >= 14 && i < N - 3 && Pp[i] > Pp[ipk]) ipk = i; }
+  for (let c = 0; c < N / 2; c++) { const i = 2 * c, v = (Pp[i] + Pp[i + 1] + Pp[i + 2]) / (3 * pm);
+    G.cells[c].setAttribute('d', 'M' + P2(out[i][0], out[i][1]) + 'L' + P2(out[i + 1][0], out[i + 1][1]) + 'L' + P2(out[i + 2][0], out[i + 2][1]) + 'L' + P2(inn[i + 2][0], inn[i + 2][1]) + 'L' + P2(inn[i + 1][0], inn[i + 1][1]) + 'L' + P2(inn[i][0], inn[i][1]) + 'Z');
+    G.cells[c].setAttribute('fill-opacity', (0.8 * Math.pow(v, 1.4)).toFixed(3)); }
+  { const q = px((out[ipk][0] + inn[ipk][0]) / 2, (out[ipk][1] + inn[ipk][1]) / 2); G.peak.setAttribute('cx', q[0]); G.peak.setAttribute('cy', q[1]); }
+  /* tongue: upper surface is the moving wall from root to tip; underside closes through the floor of the mouth */
+  const u = clamp((S.p.coA - 0.5) / 1.5, 0, 1), us = u * u * (3 - 2 * u), ap = S.p.apical ? 1 : 0;
+  /* apical (sygyt): the tip itself goes up to the ridge. Otherwise the tip rests behind the lower teeth and the tongue body does the shaping. */
+  const tipS = ap ? S.p.coPos + 0.9 + (15.5 - S.p.coPos - 0.9) * us : 15.5, curl = ap ? us : 1;
+  const i0 = 22, i1 = Math.round(tipS / DX), T = inn[i1], R = inn[i0];
+  let sd = ''; for (let i = i0; i <= i1; i++) sd += (sd ? 'L' : 'M') + P2(inn[i][0], inn[i][1]);
+  const E = [T[0] + .35 * curl, T[1] + .8 * curl];
+  if (curl > .05) sd += 'C' + P2(T[0] - .32 * curl, T[1] + .08 * curl) + ' ' + P2(T[0] - .28 * curl, T[1] + .62 * curl) + ' ' + P2(E[0], E[1]);
+  else sd += 'Q' + P2(T[0] + .05, T[1] + .4) + ' ' + P2(T[0] + .55, T[1] + .55);   /* underside of the raised blade tucks back into the floor */
+  G.tsurf.setAttribute('d', sd);
+  G.tongue.setAttribute('d', sd + 'C' + P2(E[0] + .3, E[1] + .9) + ' ' + P2(5.6, 10.5) + ' ' + P2(6.6, 10.9) + 'C' + P2(7.4, 11.2) + ' ' + P2(8.4, 11.2) + ' ' + P2(9.2, 11.7) + 'L' + P2(R[0], R[1] + .1) + 'Z');
+  const lab = (e, s, off) => { const w = wall(s), p = at(s), q = px(p.x + w.nx * off, p.y + w.ny * off); e.setAttribute('x', q[0]); e.setAttribute('y', q[1] + 4); };
+  lab(G.tDor, 10.4, .95); lab(G.tRoot, 5.7, .8); if (ap) lab(G.tTip, S.p.coPos + (14.9 - S.p.coPos) * us, 1.15 - .5 * us); else lab(G.tTip, 14.6, .7);
+  let ed = ''; for (let i = 10; i <= 22; i++) ed += (ed ? 'L' : 'M') + P2(inn[i][0], inn[i][1]); G.epig.setAttribute('d', ed);
+  const bar = (i, inset) => 'M' + P2(inn[i][0] - inset, inn[i][1]) + 'L' + P2(out[i][0] + inset, out[i][1]);
+  G.vf.setAttribute('d', bar(0, .12)); G.vtf.setAttribute('d', bar(4, S.phon === 'modal' ? -.08 : .1)); G.vtf.setAttribute('stroke', S.phon === 'modal' ? COL.tissue2 : COL.hot); G.vtf.setAttribute('stroke-opacity', S.phon === 'pressed' ? .5 : 1);
+  /* larynx tags sit in the air in front of the neck, with leaders to the folds */
+  const fv = S.phon === 'kargyraa' ? S.f0 / 2 : S.f0, tags = [[G.tVtf, t('t_vtf_' + S.phon, { f: Math.round(fv) }), 4], [G.tVf, t('t_vf', { f: S.f0 }), 0]];
+  tags.forEach(([tg, txt, i], j) => { const w = tg.width(txt), q = px(inn[i][0], inn[i][1]), y = q[1] + (j ? 12 : -4); tg.at(246 - w, y); G.lead[j].setAttribute('x1', 246); G.lead[j].setAttribute('x2', q[0] - 6); G.lead[j].setAttribute('y1', y - 4); G.lead[j].setAttribute('y2', q[1]); });
+  { const e = inn[14], q = px(e[0] - .25, e[1] + .1); G.tEpi.setAttribute('x', q[0]); G.tEpi.setAttribute('y', q[1]); const m = px((inn[24][0] + out[24][0]) / 2, 11.5); G.tPhar.setAttribute('x', m[0]); G.tPhar.setAttribute('y', m[1]); G.tPhar.style.display = dw[24] > 1.05 ? '' : 'none'; }
+  { const q = px(3.66, lipY + .12); G.tooth.setAttribute('x', q[0]); G.tooth.setAttribute('y', q[1]); const l = px(2.95, lipY + .46); G.lowlip.setAttribute('cx', l[0]); G.lowlip.setAttribute('cy', l[1]); }
+  const place = (h, x, y) => { const q = px(x, y); h.setAttribute('transform', 'translate(' + q[0].toFixed(1) + ',' + q[1].toFixed(1) + ')'); return q; };
+  const cp = at(S.p.cpPos), co = at(S.p.coPos), lp = inn[N - 2];
+  /* constriction tags sit off the tongue: rear one behind the pharynx wall, front one above the palate */
+  let q = place(G.hCp, cp.x, cp.y), w = G.tCp.width(t('t_cp')); { const bx = Math.min(px(XW + .25, 0)[0], 496 - w); G.tCp.at(bx, q[1] + 4); G.leadCp.setAttribute('x1', q[0] + 13); G.leadCp.setAttribute('x2', bx); G.leadCp.setAttribute('y1', q[1]); G.leadCp.setAttribute('y2', q[1]); }
+  q = place(G.hCo, co.x, co.y); w = G.tCo.width(t('t_co')); G.tCo.at(clamp(q[0] - w / 2, 100, 496 - w), q[1] - 20);
+  q = place(G.hLip, lp[0], lp[1]); w = G.tLip.width(t('t_lip')); G.tLip.at(clamp(q[0] - w - 14, 4, 92 - w), q[1] + 36);
+  GEO = { gl: px((inn[0][0] + out[0][0]) / 2, YG), vt: px((inn[4][0] + out[4][0]) / 2, (inn[4][1] + out[4][1]) / 2), lip: px(2.3, (out[N][1] + lipY) / 2) };
+  if (reduceMotion) animCut(0.3);
+}
+function animCut(tau) {               // pulses at the places that are actually sounding
+  if (!GEO) return; const m = S.phon, s = SRC[m], ph = tau - Math.floor(tau), pv = pulse(ph, s.oq, s.sk, s.ab);
+  G.rings.forEach((c, j) => { const u = (ph + j / 2) % 1; c.setAttribute('cx', GEO.gl[0]); c.setAttribute('cy', GEO.gl[1]); c.setAttribute('r', 5 + 24 * u); c.setAttribute('stroke-opacity', (0.85 * (1 - u)).toFixed(2)); });
+  G.vf.setAttribute('stroke-width', (3 + 4 * pv).toFixed(1));
+  G.vtf.setAttribute('stroke-width', m === 'modal' ? 3 : m === 'pressed' ? (4 + 1.2 * (1 - pv)).toFixed(1) : (3 + 6 * (1 - Math.min(1, vtfGap(m, tau) / 15))).toFixed(1));
+  const pv2 = (tau / 2 + 0.36) % 1;   /* ventricular folds are a second source only in kargyraa, at half rate */
+  G.rings2.forEach((c, j) => { const u = (pv2 + j / 2) % 1; c.setAttribute('cx', GEO.vt[0]); c.setAttribute('cy', GEO.vt[1]); c.setAttribute('r', 5 + 24 * u); c.setAttribute('stroke-opacity', m !== 'kargyraa' ? 0 : (0.85 * (1 - u)).toFixed(2)); });
+  G.arcs.forEach((p, j) => { const u = (ph + j / 3) % 1, r = 9 + 34 * u, cx = GEO.lip[0], cy = GEO.lip[1];
+    p.setAttribute('d', `M${(cx - r * .64).toFixed(1)},${(cy + r * .77).toFixed(1)}A${r.toFixed(1)},${r.toFixed(1)} 0 0 1 ${(cx - r * .64).toFixed(1)},${(cy - r * .77).toFixed(1)}`); p.setAttribute('stroke-opacity', (0.8 * (1 - u)).toFixed(2)); });
+  G.press.setAttribute('opacity', (0.8 + 0.2 * Math.cos(2 * Math.PI * ph)).toFixed(2));
+}
+
+/* ===== plots ===== */
+/* plots are drawn at the element's own pixel size, so their text never shrinks */
+function measure(svg, minH) { const w = Math.max(240, Math.round(svg.clientWidth) || 520), h = Math.max(minH, Math.round(svg.clientHeight) || minH); svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); return { w, h }; }
+const spec = $('spec'); let SP = { x0: 42, x1: 510, y0: 8, y1: 136, fmax: 4000, dbmin: -60 };
+const sx = f => SP.x0 + (SP.x1 - SP.x0) * f / SP.fmax, sy = d => SP.y0 + (SP.y1 - SP.y0) * clamp(d, SP.dbmin, 0) / SP.dbmin;
+function buildSpec() {
+  const m = measure(spec, 84); SP = { x0: 42, x1: m.w - 10, y0: 8, y1: m.h - 22, fmax: 4000, dbmin: -60 }; const dstep = m.h < 120 ? 30 : 20;
+  el('rect', { x: sx(1000), y: SP.y0, width: sx(2000) - sx(1000), height: SP.y1 - SP.y0, fill: COL.hot, 'fill-opacity': .07 }, spec);
+  for (let d = 0; d >= -60; d -= dstep) { el('line', { x1: SP.x0, x2: SP.x1, y1: sy(d), y2: sy(d), stroke: COL.line }, spec); svgText(spec, { x: SP.x0 - 5, y: sy(d) + 4, 'text-anchor': 'end' }, d ? d : '0 ' + t('db')); }
+  for (let f = 0; f <= 4000; f += 500) { el('line', { x1: sx(f), x2: sx(f), y1: SP.y1, y2: SP.y1 + 4, stroke: COL.muted }, spec); if (f % 1000 === 0) svgText(spec, { x: sx(f), y: SP.y1 + 17, 'text-anchor': f === 4000 ? 'end' : 'middle' }, f ? f / 1000 + ' ' + t('khz') : '0'); }
+  G.env = el('path', { fill: 'none', stroke: COL.muted, 'stroke-width': 1.3, 'stroke-dasharray': '4 3' }, spec);
+  G.sticks = el('path', { fill: 'none', stroke: COL.ink, 'stroke-width': 2.2, 'stroke-opacity': .8 }, spec);
+  G.hot = el('line', { stroke: COL.hot, 'stroke-width': 4, 'stroke-linecap': 'round' }, spec);
+  G.hotDot = el('circle', { r: 4.5, fill: COL.hot }, spec);
+  G.fl = []; for (let i = 0; i < 4; i++) G.fl.push(el('text', { 'text-anchor': 'middle', fill: COL.ink }, spec));
+}
+const area = $('area'); let AP = { x0: 42, x1: 510, y0: 6, y1: 90, lo: Math.log(0.025), hi: Math.log(12) };
+const ax = s => AP.x0 + (AP.x1 - AP.x0) * s / LEN, ay = A => AP.y1 - (AP.y1 - AP.y0) * (Math.log(clamp(A, 0.025, 12)) - AP.lo) / (AP.hi - AP.lo);
+function buildArea() {
+  const m = measure(area, 64); AP = { x0: 42, x1: m.w - 10, y0: 6, y1: m.h - 22, lo: Math.log(0.025), hi: Math.log(12) };
+  el('rect', { x: ax(6), y: AP.y0, width: ax(8.5) - ax(6), height: AP.y1 - AP.y0, fill: COL.back, 'fill-opacity': .13 }, area);
+  el('rect', { x: ax(12.5), y: AP.y0, width: ax(14) - ax(12.5), height: AP.y1 - AP.y0, fill: COL.front, 'fill-opacity': .14 }, area);
+  for (const A of [0.1, 1, 10]) { el('line', { x1: AP.x0, x2: AP.x1, y1: ay(A), y2: ay(A), stroke: COL.line }, area); svgText(area, { x: AP.x0 - 5, y: ay(A) + 4, 'text-anchor': 'end' }, A); }
+  for (let s = 4; s <= 12; s += 4) { el('line', { x1: ax(s), x2: ax(s), y1: AP.y1, y2: AP.y1 + 4, stroke: COL.muted }, area); svgText(area, { x: ax(s), y: AP.y1 + 17, 'text-anchor': 'middle' }, s + ' ' + t('cm')); }
+  svgText(area, { x: AP.x0, y: AP.y1 + 17, class: 'lbl' }, t('a_glottis')); svgText(area, { x: AP.x1, y: AP.y1 + 17, 'text-anchor': 'end', class: 'lbl' }, t('a_lips')); svgText(area, { x: AP.x0 + 5, y: AP.y0 + 12 }, t('cm2'));
+  G.areaFill = el('path', { fill: COL.tissue2, 'fill-opacity': .35 }, area);
+  G.areaLine = el('path', { fill: 'none', stroke: COL.ink, 'stroke-width': 1.6, 'stroke-linejoin': 'round' }, area);
+  G.aCp = el('circle', { r: 4.5, fill: COL.back }, area); G.aCo = el('circle', { r: 4.5, fill: COL.front }, area);
+}
+function drawArea(a) {
+  let d = ''; for (let i = 0; i < N; i++) d += (i ? 'L' : 'M') + ax(i * DX).toFixed(1) + ',' + ay(a[i]).toFixed(1) + 'L' + ax((i + 1) * DX).toFixed(1) + ',' + ay(a[i]).toFixed(1);
+  G.areaLine.setAttribute('d', d); G.areaFill.setAttribute('d', d + 'L' + AP.x1 + ',' + AP.y1 + 'L' + AP.x0 + ',' + AP.y1 + 'Z');
+  const ai = s => a[clamp(Math.round(s / DX - 0.5), 0, N - 1)];
+  G.aCp.setAttribute('cx', ax(S.p.cpPos)); G.aCp.setAttribute('cy', ay(ai(S.p.cpPos)));
+  G.aCo.setAttribute('cx', ax(S.p.coPos)); G.aCo.setAttribute('cy', ay(ai(S.p.coPos)));
+}
+
+/* ===== larynx slow motion (coronal schematic) ===== */
+const lar = $('lar'), LX = 80, VY = 44, FY = 80; let WX0 = 276, WX1 = 508, WY0 = 28, WY1 = 118;
+function buildLar() {
+  const m = measure(lar, 84), k = clamp((m.h - 10) / 126, 0.6, 1.25), gx = 8, gy = Math.max(4, (m.h - 126 * k) / 2);
+  const g = el('g', { transform: `translate(${gx},${gy.toFixed(1)}) scale(${k.toFixed(3)})` }, lar);
+  el('rect', { x: 0, y: 0, width: 160, height: 126, rx: 4, fill: COL.tissue }, g);
+  el('path', { d: `M${LX - 42},0 L${LX + 42},0 L${LX + 42},${VY - 13} L${LX + 54},${VY} L${LX + 42},${VY + 13} L${LX + 42},${FY - 15} L${LX + 54},${FY} L${LX + 32},${FY + 24} L${LX + 32},126 L${LX - 32},126 L${LX - 32},${FY + 24} L${LX - 54},${FY} L${LX - 42},${FY - 15} L${LX - 42},${VY + 13} L${LX - 54},${VY} L${LX - 42},${VY - 13} Z`, fill: COL.film }, g);
+  G.lv = [0, 1].map(() => el('path', { fill: COL.tissue2 }, g));
+  G.lf = [0, 1].map(() => el('path', { fill: COL.bone }, g));
+  { const a = el('text', { x: LX, y: 121, 'text-anchor': 'middle', class: 'lbl', style: `font-size:${(12 / k).toFixed(1)}px` }, g); a.textContent = t('l_air'); }
+  const lx = gx + 160 * k + 8, t1 = svgText(lar, { x: lx, y: gy + VY * k + 4, class: 'lbl' }, t('l_vtf')), t2 = svgText(lar, { x: lx, y: gy + FY * k + 4, class: 'lbl' }, t('l_vf'));
+  WX0 = Math.min(lx + Math.max(t1.getComputedTextLength(), t2.getComputedTextLength()) + 16, m.w - 110); WX1 = m.w - 10; WY0 = 26; WY1 = m.h - 10;
+  svgText(lar, { x: WX0, y: 15, class: 'lbl' }, t('l_flow'));
+  el('line', { x1: WX0, x2: WX1, y1: WY1, y2: WY1, stroke: COL.line }, lar);
+  G.closed = [0, 1].map(() => el('rect', { y: WY0, height: WY1 - WY0, fill: COL.ink, 'fill-opacity': .1 }, lar));
+  G.closedT = svgText(lar, { x: 0, y: WY0 + 12, class: 'lbl', 'text-anchor': 'middle' }, t('l_closed'));
+  G.flow = el('path', { fill: COL.hot, 'fill-opacity': .18, stroke: COL.hot, 'stroke-width': 1.6 }, lar);
+  G.cur = el('line', { y1: WY0 - 4, y2: WY1 + 3, stroke: COL.ink, 'stroke-width': 1 }, lar);
+}
+function vtfGap(mode, tau) {          // half-gap of the ventricular folds, px
+  if (mode === 'modal') return 30;
+  if (mode === 'pressed') { const s = SRC.pressed; return 8 + 3 * (1 - pulse(tau - Math.floor(tau), s.oq, s.sk, s.ab)); }
+  const ph = (tau / 2) % 1; return 22 * Math.pow(Math.max(0, Math.cos(2 * Math.PI * (ph - 0.11))), 0.7);
+}
+function drawFlow() {
+  const m = S.phon, per = SRC[m].per, span = 2 * per; let d = 'M' + WX0 + ',' + WY1;
+  for (let i = 0; i <= 240; i++) { const tau = i / 240 * span; d += 'L' + (WX0 + (WX1 - WX0) * i / 240).toFixed(1) + ',' + (WY1 - (WY1 - WY0) * flowAt(m, tau)).toFixed(1); }
+  G.flow.setAttribute('d', d + 'L' + WX1 + ',' + WY1 + 'Z');
+  $('larCap').textContent = t('lc_' + m);
+  const fx = tau => WX0 + (WX1 - WX0) * tau / span, kg = m === 'kargyraa';
+  G.closed.forEach((r, j) => { r.style.display = kg ? '' : 'none'; r.setAttribute('x', fx(0.72 + 2 * j)); r.setAttribute('width', fx(1.72) - fx(0.72)); });
+  G.closedT.style.display = kg ? '' : 'none'; G.closedT.setAttribute('x', fx(1.22));
+  G.lv.forEach(p => { p.setAttribute('fill', m === 'modal' ? COL.tissue2 : COL.hot); p.setAttribute('fill-opacity', m === 'modal' ? 1 : m === 'pressed' ? .38 : .8); });
+}
+function drawLarFrame(tau) {
+  const m = S.phon, s = SRC[m], ph = tau - Math.floor(tau);
+  const gf = 1 + 15 * pulse(ph, s.oq, s.sk, s.ab), gv = vtfGap(m, tau);
+  const fold = (side, g, y, h, reach) => { const xe = LX + side * g, xb = LX + side * reach; return `M${xb},${y - h} Q${xe},${y - h} ${xe},${y} Q${xe},${y + h} ${xb},${y + h} Z`; };
+  G.lf[0].setAttribute('d', fold(-1, gf, FY, 14, 60)); G.lf[1].setAttribute('d', fold(1, gf, FY, 14, 60));
+  G.lv[0].setAttribute('d', fold(-1, gv, VY, 12, 60)); G.lv[1].setAttribute('d', fold(1, gv, VY, 12, 60));
+  const span = 2 * s.per, x = WX0 + (WX1 - WX0) * ((tau % span) / span);
+  G.cur.setAttribute('x1', x); G.cur.setAttribute('x2', x);
+}
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function loop(ts) { const tau = ts / 1150; drawLarFrame(tau); animCut(tau); requestAnimationFrame(loop); }
+
+/* ===== compute + render ===== */
+let srcCache = {}, last = null;
+function compute() {
+  const a = areaFn(S.p), per = SRC[S.phon].per, fb = S.f0 / per, K = Math.min(96, Math.floor(8000 / fb));
+  const key = S.phon + K, src = srcCache[key] || (srcCache[key] = sourceSpectrum(S.phon, K));
+  const lev = new Float64Array(K + 1); let mx = 0, e = 0, eb = 0, kh = 1, mh = 0;
+  for (let k = 1; k <= K; k++) { const f = k * fb, l = src[k] * tract(a, f).mag; lev[k] = l; if (l > mx) mx = l; e += l * l; if (f >= 1000 && f <= 2000) eb += l * l; if (f >= 600 && f <= 3600 && l > mh) { mh = l; kh = k; } }
+  const fh = kh * fb, nb = Math.max(lev[kh - 1] || 0, lev[kh + 1] || 0);
+  return last = { a, fb, K, lev, mx, kh, fh, per, eR: eb / e, delta: dB(lev[kh]) - dB(nb), P: tract(a, fh, true).P };
+}
+function render() {
+  const r = compute();
+  drawCut(r.a, r.P); drawArea(r.a);
+  let d = ''; for (let k = 1; k <= r.K; k++) { const f = k * r.fb; if (f > SP.fmax) break; if (k !== r.kh) d += 'M' + sx(f).toFixed(1) + ',' + SP.y1 + 'V' + sy(dB(r.lev[k] / r.mx)).toFixed(1); }
+  G.sticks.setAttribute('d', d);
+  const yh = sy(dB(r.lev[r.kh] / r.mx)); G.hot.setAttribute('x1', sx(r.fh)); G.hot.setAttribute('x2', sx(r.fh)); G.hot.setAttribute('y1', SP.y1); G.hot.setAttribute('y2', yh); G.hotDot.setAttribute('cx', sx(r.fh)); G.hotDot.setAttribute('cy', yh);
+  const off = dB(r.lev[r.kh] / r.mx) - dB(tract(r.a, r.fh).mag); let e = '', pk = [], p1 = -999, p2 = -999;
+  for (let f = 25; f <= SP.fmax; f += 25) { const g = dB(tract(r.a, f).mag); e += (e ? 'L' : 'M') + sx(f).toFixed(1) + ',' + sy(g + off).toFixed(1); if (f > 175 && p1 > p2 && p1 > g && pk.length < 4) pk.push([f - 25, p1 + off]); p2 = p1; p1 = g; }
+  const merged = pk.length > 1 && pk[1][0] < 2100 && (!pk[2] || pk[2][0] > 2800);
+  const fine = f0 => { let b = f0, m = 0; for (let f = f0 - 25; f <= f0 + 25; f += 5) { const g = tract(r.a, f).mag; if (g > m) { m = g; b = f; } } return b; };
+  $('rForm').innerHTML = pk.slice(0, 2).map((p, i) => (i && merged ? 'F2＋F3' : 'F' + (i + 1)) + ' <b>' + fine(p[0]) + '</b>').join(' · ') + ' ' + t('hz');
+  G.env.setAttribute('d', e);
+  G.fl.forEach((tx, i) => { if (pk[i]) { tx.textContent = !merged || i === 0 ? 'F' + (i + 1) : i === 1 ? 'F2＋F3' : 'F' + (i + 2); tx.setAttribute('x', clamp(sx(pk[i][0]), SP.x0 + 34, SP.x1 - 12)); tx.setAttribute('y', Math.max(SP.y0 + 24, sy(pk[i][1]) - 9)); tx.style.display = ''; } else tx.style.display = 'none'; });
+  const hn = r.kh / r.per;
+  $('rHarm').textContent = (Number.isInteger(hn) ? t('h_n', { n: hn }) : t('h_sub', { k: r.kh })) + ' · ' + Math.round(r.fh) + ' ' + t('hz') + ' ≈ ' + noteName(r.fh);
+  $('rDelta').innerHTML = t('delta', { x: r.delta.toFixed(1) }); $('rER').innerHTML = t('er', { x: r.eR.toFixed(2) });
+  const on = r.eR > 0.5, pill = $('rPill'); pill.textContent = t(on ? 'focused' : 'unfocused'); pill.className = 'pill' + (on ? ' on' : '');
+  $('f0o').textContent = S.phon === 'kargyraa' ? S.f0 + ' → ' + (S.f0 / 2).toFixed(0) + ' ' + t('hz') + ' ' + noteName(S.f0 / 2) : S.f0 + ' ' + t('hz') + ' ≈ ' + noteName(S.f0);
+  $('cpo').textContent = S.p.cpA.toFixed(2) + ' ' + t('cm2'); $('coo').textContent = S.p.coA.toFixed(2) + ' ' + t('cm2'); $('lipo').textContent = S.p.lip.toFixed(2) + ' ' + t('cm2');
+  pushAudio(r);
+}
+function syncControls() {
+  $('f0').value = S.f0; $('cp').value = logInv(S.p.cpA, CP_R); $('co').value = logInv(S.p.coA, CO_R); $('lip').value = logInv(S.p.lip, LIP_R);
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.preset === S.preset));
+  document.querySelectorAll('#phon button').forEach(b => b.setAttribute('aria-pressed', b.dataset.phon === S.phon));
+  document.querySelectorAll('#lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === S.lang));
+  const can = !!TAB[S.preset];
+  document.querySelectorAll('#harm button').forEach(b => { b.disabled = !can; b.setAttribute('aria-pressed', can && S.follow && +b.dataset.n === S.n); });
+  const isV = S.preset === 'vowel'; $('harm').hidden = isV; $('vow').hidden = !isV; $('harmlab').textContent = t(isV ? 'vowlab' : 'harm');
+  document.querySelectorAll('#vow button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.vowel));
+  const vw = isV && VSETS[S.lang].find(x => x[0] === S.vowel);
+  $('followhint').textContent = vw ? 'IPA [' + vw[3] + ']' : t(isV ? 'f_vow' : !can ? 'f_none' : S.follow ? 'f_on' : 'f_off');
+  $('melody').disabled = !can;
+  $('iLar').textContent = t(S.preset + '_lar'); $('iTract').textContent = t(S.preset + '_tract'); $('iSound').textContent = t(S.preset + '_sound');
+  $('play').textContent = t(playing ? 'stop' : 'play');
+}
+function applyLang() {                // static text, then rebuild the drawings with the new labels
+  document.documentElement.lang = L[S.lang]._lang; document.title = t('title');
+  document.querySelectorAll('[data-i]').forEach(e => { e.innerHTML = t(e.dataset.i); });
+  $('reflist').innerHTML = REFS.map(r => '<li>' + r[0] + ' ' + t(r[1]) + '</li>').join('');
+  $('vow').innerHTML = VSETS[S.lang].map(v => '<button type="button" data-v="' + v[0] + '" title="[' + v[3] + ']">' + v[1] + (v[2] ? '<small>' + v[2] + '</small>' : '') + '</button>').join('');
+  if (S.preset === 'vowel' && S.vowel) { cancelAnimationFrame(anim); if (!VPAR[S.lang][S.vowel]) S.vowel = VSETS[S.lang][0][0]; S.p = vowelShape(S.vowel); }   /* same tab, this language's vowels */
+  for (const s of [cut, spec, area, lar]) s.replaceChildren();
+  G = {}; buildCut(); buildSpec(); buildArea(); buildLar(); drawFlow(); syncControls(); render();
+  if (reduceMotion) drawLarFrame(0.25);
+}
+function rebuildPlots() { for (const s of [spec, area, lar]) s.replaceChildren(); buildSpec(); buildArea(); buildLar(); drawFlow(); render(); if (reduceMotion) drawLarFrame(0.25); }
+function setLang(k) { S.lang = k; try { localStorage.setItem('khoomei-lang', k); } catch (e) {} applyLang(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (S.lang === k) render(); }); }
+
+/* ===== focus follow ===== */
+function target() {
+  const tab = TAB[S.preset], ft = clamp(S.n * S.f0, tab[0][0], tab[tab.length - 1][0]);
+  let i = 0; while (i < tab.length - 2 && tab[i + 1][0] < ft) i++;
+  const u = (ft - tab[i][0]) / (tab[i + 1][0] - tab[i][0]);
+  const lip = tab[i][1] * Math.pow(tab[i + 1][1] / tab[i][1], u), cpA = tab[i][2] * Math.pow(tab[i + 1][2] / tab[i][2], u);
+  return refine(S.p, S.n * S.f0, S.f0, lip, cpA, 0.04, 2);
+}
+let anim = 0;
+function retune(animated) {
+  if (!S.follow || !TAB[S.preset]) return;
+  const tg = target(), from = { lip: S.p.lip, cpA: S.p.cpA }; cancelAnimationFrame(anim);
+  if (!animated || reduceMotion) { S.p.lip = tg.lip; S.p.cpA = tg.cpA; syncControls(); render(); return; }
+  const t0 = performance.now(), step = now => { const u = Math.min(1, (now - t0) / 240), k = u * u * (3 - 2 * u);
+    S.p.lip = from.lip * Math.pow(tg.lip / from.lip, k); S.p.cpA = from.cpA * Math.pow(tg.cpA / from.cpA, k); syncControls(); render(); if (u < 1) anim = requestAnimationFrame(step); };
+  anim = requestAnimationFrame(step);
+}
+const LOGK = { lip: 1, cpA: 1, coA: 1, frontA: 1, epi: 1 };
+function tweenTo(target, ms) {        // glide every shape parameter to a new articulation
+  cancelAnimationFrame(anim); const from = { ...S.p }, done = () => { S.p = { ...target }; syncControls(); render(); };
+  if (reduceMotion || !ms) return done();
+  const t0 = performance.now(), step = now => { const u = Math.min(1, (now - t0) / ms), k = u * u * (3 - 2 * u);
+    for (const key in target) { if (key === 'apical') continue; S.p[key] = LOGK[key] ? from[key] * Math.pow(target[key] / from[key], k) : from[key] + (target[key] - from[key]) * k; }
+    if (u < 1) { syncControls(); render(); anim = requestAnimationFrame(step); } else done(); };
+  anim = requestAnimationFrame(step);
+}
+function setVowel(v) { S.vowel = v; S.follow = false; tweenTo(vowelShape(v), 320); }
+function setPreset(k) {
+  const pr = PRE[k]; S.preset = k; S.phon = pr.phon; S.f0 = pr.f0; S.n = pr.n || S.n; S.follow = !!TAB[k]; S.p = { ...pr.p }; S.vowel = k === 'vowel' ? VSETS[S.lang][0][0] : null; if (S.vowel) S.p = vowelShape(S.vowel); cancelAnimationFrame(anim);
+  drawFlow(); syncControls(); if (S.follow) retune(false); else render();
+}
+
+/* ===== audio: one sine per partial, gains follow the computed spectrum ===== */
+let ac = null, master = null, oscs = [], gains = [], playing = false;
+function startAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) throw new Error('no web audio');
+  ac = new AC(); master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
+  const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 5.1; lg.gain.value = 7; lfo.connect(lg); lfo.start();
+  for (let k = 1; k <= 96; k++) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = k * 100; g.gain.value = 0; lg.connect(o.detune); o.connect(g); g.connect(master); o.start(); oscs.push(o); gains.push(g); }
+}
+function pushAudio(r) {
+  if (!ac) return; const now = ac.currentTime; let sum = 0;
+  for (let k = 1; k <= r.K; k++) sum += r.lev[k];
+  const sc = 0.8 / sum;
+  for (let k = 1; k <= 96; k++) { oscs[k - 1].frequency.setTargetAtTime(k * r.fb, now, 0.015); gains[k - 1].gain.setTargetAtTime(k <= r.K ? r.lev[k] * sc : 0, now, 0.03); }
+}
+function setPlaying(on) {
+  const b = $('play');
+  try { if (on && !ac) startAudio(); if (on) ac.resume(); } catch (e) { $('followhint').textContent = t('noaudio'); return false; }
+  playing = on; if (ac) { master.gain.setTargetAtTime(on ? 1 : 0, ac.currentTime, 0.05); if (on && last) pushAudio(last); }
+  b.setAttribute('aria-pressed', on); b.textContent = t(on ? 'stop' : 'play'); return true;
+}
+let melTimer = 0;
+function playMelody() {
+  clearTimeout(melTimer); if (!TAB[S.preset]) return; if (!setPlaying(true)) return;
+  const seq = S.preset === 'sygyt' ? [8, 9, 10, 12, 10, 9, 8, 6, 8, 10] : [6, 8, 9, 8, 6, 8, 9, 10, 9, 8]; let i = 0;
+  const step = () => { if (i >= seq.length) return; S.n = seq[i++]; S.follow = true; retune(true); melTimer = setTimeout(step, 720); };
+  step();
+}
+
+/* ===== wiring ===== */
+function manual() { S.follow = false; S.vowel = null; clearTimeout(melTimer); cancelAnimationFrame(anim); }
+function wire() {
+  for (let n = 6; n <= 12; n++) { const b = document.createElement('button'); b.type = 'button'; b.dataset.n = n; b.textContent = n; $('harm').appendChild(b); }
+  $('vow').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setVowel(b.dataset.v); });
+  $('lang').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setLang(b.dataset.lang); });
+  $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { clearTimeout(melTimer); setPreset(b.dataset.preset); } });
+  $('harm').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) { clearTimeout(melTimer); S.n = +b.dataset.n; S.follow = true; retune(true); } });
+  $('phon').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.phon = b.dataset.phon; drawFlow(); syncControls(); render(); } });
+  $('f0').addEventListener('input', e => { S.f0 = +e.target.value; if (S.follow && TAB[S.preset]) retune(false); else render(); });
+  $('cp').addEventListener('input', e => { manual(); S.p.cpA = logMap(+e.target.value, CP_R); syncControls(); render(); });
+  $('lip').addEventListener('input', e => { manual(); S.p.lip = logMap(+e.target.value, LIP_R); syncControls(); render(); });
+  $('co').addEventListener('input', e => { S.vowel = null; S.p.coA = logMap(+e.target.value, CO_R); if (S.follow && TAB[S.preset]) retune(false); else { syncControls(); render(); } });
+  $('play').addEventListener('click', () => { clearTimeout(melTimer); setPlaying(!playing); });
+  $('melody').addEventListener('click', playMelody);
+  let drag = null;
+  const toCm = e => { const m = cut.getScreenCTM().inverse(), p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return { x: p.x / SC + X0, y: p.y / SC + Y0 }; };
+  cut.addEventListener('pointerdown', e => { const h = e.target.closest('.handle'); if (!h) return; drag = h.dataset.h; cut.setPointerCapture(e.pointerId); e.preventDefault(); });
+  cut.addEventListener('pointermove', e => {
+    if (!drag) return; const q = toCm(e);
+    if (drag === 'lip') { manual(); S.p.lip = clamp(areaOfWidth(q.y - wall(LEN).y), LIP_R[0], LIP_R[1]); }
+    else if (drag === 'co') { S.vowel = null; S.p.coPos = clamp(S2 + (XW - RAD - q.x), 12.4, 14.4); S.p.coA = clamp(areaOfWidth(q.y - wall(S.p.coPos).y), CO_R[0], CO_R[1]); }
+    else { manual(); let bs = S.p.cpPos, bd = 1e9, bn = 0;
+      for (let s = 5.5; s <= 8.5; s += 0.05) { const w = wall(s), rx = q.x - w.x, ry = q.y - w.y, dt = Math.abs(rx * w.ny - ry * w.nx), dn = rx * w.nx + ry * w.ny; if (dt < bd) { bd = dt; bs = s; bn = dn; } }
+      S.p.cpPos = bs; S.p.cpA = clamp(areaOfWidth(Math.max(0.05, bn)), CP_R[0], CP_R[1]); }
+    if (drag === 'co' && S.follow && TAB[S.preset]) retune(false); else { syncControls(); render(); }
+  });
+  const end = () => { drag = null; }; cut.addEventListener('pointerup', end); cut.addEventListener('pointercancel', end);
+}
+
+function start(saved) {
+  wire();
+  let lang = null; try { lang = localStorage.getItem('khoomei-lang'); } catch (e) {}
+  if (saved && saved.p && PRE[saved.preset]) S = { ...S, ...saved, p: { ...BASE, ...saved.p } };
+  else if (L[lang]) S.lang = lang;
+  if (!L[S.lang]) S.lang = 'zh';
+  applyLang();
+  if (!(saved && saved.p)) setPreset('sygyt');
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+  if (!reduceMotion) requestAnimationFrame(loop);
+  let rz = 0, sig = ''; const onSize = () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { const s = [spec, area, lar].map(e => e.clientWidth + 'x' + e.clientHeight).join(); if (s !== sig) { sig = s; rebuildPlots(); } }); };
+  if (window.ResizeObserver) new ResizeObserver(onSize).observe(document.querySelector('.right')); else addEventListener('resize', onSize);
+  window.claude?.hot?.snapshot?.(() => ({ lang: S.lang, preset: S.preset, phon: S.phon, f0: S.f0, n: S.n, follow: S.follow, vowel: S.vowel, p: S.p }));
+}
+if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
