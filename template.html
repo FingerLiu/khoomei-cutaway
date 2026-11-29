@@ -135,7 +135,42 @@ html[lang="en"] #vow button{font-size:12.5px;padding:4px 6px}
   .side{overflow:visible}
   .notes{grid-template-columns:minmax(0,1fr);gap:12px}
 }
-@media (max-width:420px){h1{white-space:normal}}
+/* phone, portrait: the slice stays pinned at the top; style, play, harmonics and spectrum fit under it on one screen */
+@media (max-width:700px){
+  body{font-size:13.5px}
+  .screen{padding:8px 10px 10px;gap:8px}
+  header{flex-wrap:nowrap;gap:8px}
+  h1{font-size:19px;white-space:normal;flex:1 1 0;min-width:0}
+  .thesis,.more{display:none}
+  .lang button{padding:6px 7px;font-size:12px}
+  .stage{gap:7px}
+  .side,.controls,.right{display:contents}
+  .cutp{order:1;position:sticky;top:0;z-index:5;border-color:var(--line)}
+  #cut{height:min(42vh,calc((100vw - 22px)*.936));width:100%}
+  #cut text{font-size:15px}
+  #cut .anat,#cut .tng{font-size:14px}
+  .tabs{order:2;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:6px;background:var(--panel);overflow:hidden}
+  .tabs button{border-bottom:0;padding:8px 6px;text-align:center}
+  .tabs button:nth-child(2n){border-right:1px solid var(--line)}
+  .tabs button:last-child{border-right:0}
+  .tabs button b{font-size:14px;letter-spacing:0}
+  .controls>.row:nth-child(1){order:3}
+  .controls>.row:nth-child(2){order:4}
+  .right>.panel:nth-child(1){order:5}
+  .controls>.row:nth-child(3){order:6}
+  .sl{order:7;grid-template-columns:6.5em minmax(0,1fr) auto;min-height:30px}
+  .info{order:8;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+  .right>.panel:nth-child(2){order:9}
+  .right>.panel:nth-child(3){order:10}
+  .btn{padding:9px 16px}
+  .chips button{min-width:40px;padding:7px 0;font-size:13.5px}
+  .chips.seg button,#vow button{padding:7px 11px}
+  #spec{height:118px}#area{height:112px}#lar{height:140px}
+  #rForm{display:none}
+  .panel h2{padding-top:5px}
+  .read .big{font-size:16px}
+  .below{padding:4px 10px 40px}
+}
 </style>
 </head>
 <body>
@@ -329,11 +364,13 @@ function smooth(pts) {                // Catmull-Rom to cubic Bezier, open path
 }
 
 const cut = $('cut'); let G = {};
+const MQ = matchMedia('(max-width:700px)'); let VBW = 500;
+function fitCut() { VBW = MQ.matches ? 470 : 500; cut.setAttribute('viewBox', MQ.matches ? '0 62 470 440' : '0 50 500 550'); }
 function tag(parent, color) {         // label on a dark plate, readable over tissue or air
-  const g = el('g', {}, parent), r = el('rect', { rx: 3, height: 20, fill: COL.film, 'fill-opacity': .86, stroke: color, 'stroke-width': 1 }, g), tx = el('text', { fill: color }, g);
+  const g = el('g', {}, parent), r = el('rect', { rx: 3, height: MQ.matches ? 24 : 20, fill: COL.film, 'fill-opacity': .86, stroke: color, 'stroke-width': 1 }, g), tx = el('text', { fill: color }, g);
   let w = 0, last = null;
   return { g, width(txt) { if (txt !== last) { tx.textContent = txt; last = txt; w = tx.getComputedTextLength() + 12; r.setAttribute('width', w); } return w; },
-    at(x, y) { r.setAttribute('x', x); r.setAttribute('y', y - 14); tx.setAttribute('x', x + 6); tx.setAttribute('y', y); } };
+    at(x, y) { r.setAttribute('x', x); r.setAttribute('y', y - (MQ.matches ? 17 : 14)); tx.setAttribute('x', x + 6); tx.setAttribute('y', y); } };
 }
 function buildCut() {
   el('rect', { x: 0, y: 50, width: 500, height: 550, fill: COL.film }, cut);
@@ -421,8 +458,8 @@ function drawCut(a, Pp) {
   const place = (h, x, y) => { const q = px(x, y); h.setAttribute('transform', 'translate(' + q[0].toFixed(1) + ',' + q[1].toFixed(1) + ')'); return q; };
   const cp = at(S.p.cpPos), co = at(S.p.coPos), lp = inn[N - 2];
   /* constriction tags sit off the tongue: rear one behind the pharynx wall, front one above the palate */
-  let q = place(G.hCp, cp.x, cp.y), w = G.tCp.width(t('t_cp')); { const bx = Math.min(px(XW + .25, 0)[0], 496 - w); G.tCp.at(bx, q[1] + 4); G.leadCp.setAttribute('x1', q[0] + 13); G.leadCp.setAttribute('x2', bx); G.leadCp.setAttribute('y1', q[1]); G.leadCp.setAttribute('y2', q[1]); }
-  q = place(G.hCo, co.x, co.y); w = G.tCo.width(t('t_co')); G.tCo.at(clamp(q[0] - w / 2, 100, 496 - w), q[1] - 20);
+  let q = place(G.hCp, cp.x, cp.y), w = G.tCp.width(t('t_cp')); { const bx = Math.min(px(XW + .25, 0)[0], VBW - 4 - w); G.tCp.at(bx, q[1] + 4); G.leadCp.setAttribute('x1', q[0] + 13); G.leadCp.setAttribute('x2', bx); G.leadCp.setAttribute('y1', q[1]); G.leadCp.setAttribute('y2', q[1]); }
+  q = place(G.hCo, co.x, co.y); w = G.tCo.width(t('t_co')); G.tCo.at(clamp(q[0] - w / 2, 100, VBW - 4 - w), q[1] - 20);
   q = place(G.hLip, lp[0], lp[1]); w = G.tLip.width(t('t_lip')); G.tLip.at(clamp(q[0] - w - 14, 4, 92 - w), q[1] + 36);
   GEO = { gl: px((inn[0][0] + out[0][0]) / 2, YG), vt: px((inn[4][0] + out[4][0]) / 2, (inn[4][1] + out[4][1]) / 2), lip: px(2.3, (out[N][1] + lipY) / 2) };
   if (reduceMotion) animCut(0.3);
@@ -575,7 +612,7 @@ function applyLang() {                // static text, then rebuild the drawings 
   $('vow').innerHTML = VSETS[S.lang].map(v => '<button type="button" data-v="' + v[0] + '" title="[' + v[3] + ']">' + v[1] + (v[2] ? '<small>' + v[2] + '</small>' : '') + '</button>').join('');
   if (S.preset === 'vowel' && S.vowel) { cancelAnimationFrame(anim); if (!VPAR[S.lang][S.vowel]) S.vowel = VSETS[S.lang][0][0]; S.p = vowelShape(S.vowel); }   /* same tab, this language's vowels */
   for (const s of [cut, spec, area, lar]) s.replaceChildren();
-  G = {}; buildCut(); buildSpec(); buildArea(); buildLar(); drawFlow(); syncControls(); render();
+  fitCut(); G = {}; buildCut(); buildSpec(); buildArea(); buildLar(); drawFlow(); syncControls(); render();
   if (reduceMotion) drawLarFrame(0.25);
 }
 function rebuildPlots() { for (const s of [spec, area, lar]) s.replaceChildren(); buildSpec(); buildArea(); buildLar(); drawFlow(); render(); if (reduceMotion) drawLarFrame(0.25); }
@@ -681,6 +718,7 @@ function start(saved) {
   if (!(saved && saved.p)) setPreset('sygyt');
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
   if (!reduceMotion) requestAnimationFrame(loop);
+  MQ.addEventListener('change', applyLang);
   let rz = 0, sig = ''; const onSize = () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { const s = [spec, area, lar].map(e => e.clientWidth + 'x' + e.clientHeight).join(); if (s !== sig) { sig = s; rebuildPlots(); } }); };
   if (window.ResizeObserver) new ResizeObserver(onSize).observe(document.querySelector('.right')); else addEventListener('resize', onSize);
   window.claude?.hot?.snapshot?.(() => ({ lang: S.lang, preset: S.preset, phon: S.phon, f0: S.f0, n: S.n, follow: S.follow, vowel: S.vowel, p: S.p }));
