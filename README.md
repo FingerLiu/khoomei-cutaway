@@ -4,13 +4,19 @@
 
 An interactive midsagittal cutaway of Tuvan throat singing. Drag the tongue tip, tongue root and lips to see how the vocal tract merges F2 and F3 into one sharp resonance that picks a single harmonic out of the drone. UI in Chinese, English, Japanese and Tuvan.
 
-![screenshot](docs/screenshot.png)
+**在线体验 / Live demo:** https://fingerliu.github.io/khoomei-cutaway/
+
+[![screenshot](docs/screenshot.png)](https://fingerliu.github.io/khoomei-cutaway/)
 
 ## 打开 / Run
 
-`index.html` 是单个自包含文件，直接用浏览器打开即可，不需要服务器或构建。
+在线版：https://fingerliu.github.io/khoomei-cutaway/
 
-`index.html` is self-contained. Open it in a browser; no server or build step is needed.
+本地使用时，`index.html` 是单个自包含文件，直接用浏览器打开即可，不需要服务器或构建。
+
+Online: https://fingerliu.github.io/khoomei-cutaway/
+
+Locally, `index.html` is self-contained. Open it in a browser; no server or build step is needed.
 
 ## 页面里有什么 / What's in it
 
