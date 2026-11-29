@@ -396,7 +396,6 @@ function buildCut() {
   G.tongue = el('path', { fill: 'url(#tgrad)' }, cut);
   G.tsurf = el('path', { fill: 'none', stroke: COL.tongueEdge, 'stroke-width': 2.4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, cut);
   G.epig = el('path', { fill: 'none', stroke: COL.bone, 'stroke-width': 3, 'stroke-opacity': .7, 'stroke-linecap': 'round' }, cut);
-  G.peak = el('circle', { r: 6, fill: 'none', stroke: COL.ink, 'stroke-width': 1.6 }, cut);
   G.rings = [0, 1].map(() => el('circle', { fill: 'none', stroke: COL.hot, 'stroke-width': 2 }, cut));
   G.rings2 = [0, 1].map(() => el('circle', { fill: 'none', stroke: COL.hot, 'stroke-width': 2, 'stroke-dasharray': '5 4' }, cut));
   G.arcs = [0, 1, 2].map(() => el('path', { fill: 'none', stroke: COL.hot, 'stroke-width': 2, 'stroke-linecap': 'round' }, cut));
@@ -414,7 +413,7 @@ function buildCut() {
   /* key: what is sounding, bottom left */
   const ky = [514, 536, 558, 580], kx = 34;
   el('circle', { cx: 18, cy: ky[0] - 4, r: 3, fill: 'none', stroke: COL.hot, 'stroke-width': 2 }, cut); el('circle', { cx: 18, cy: ky[0] - 4, r: 8, fill: 'none', stroke: COL.hot, 'stroke-width': 1.5, 'stroke-opacity': .55 }, cut);
-  el('rect', { x: 8, y: ky[1] - 10, width: 20, height: 12, fill: COL.hot, 'fill-opacity': .7 }, cut); el('circle', { cx: 18, cy: ky[1] - 4, r: 4, fill: 'none', stroke: COL.ink, 'stroke-width': 1.4 }, cut);
+  el('rect', { x: 8, y: ky[1] - 10, width: 20, height: 12, fill: COL.hot, 'fill-opacity': .7 }, cut);
   for (const r of [5, 10, 15]) el('path', { d: `M${26 - r * .64},${ky[2] - 4 + r * .77}A${r},${r} 0 0 1 ${26 - r * .64},${ky[2] - 4 - r * .77}`, fill: 'none', stroke: COL.hot, 'stroke-width': 1.6, 'stroke-opacity': 1 - r / 22 }, cut);
   el('rect', { x: 8, y: ky[3] - 10, width: 20, height: 12, rx: 5, fill: COL.tongue, stroke: COL.tongueEdge, 'stroke-width': 1.5 }, cut);
   ['k_src', 'k_res', 'k_out', 'k_tongue'].forEach((k, i) => svgText(cut, { x: kx, y: ky[i], style: 'font-size:11.5px', fill: COL.ink }, t(k)));
@@ -433,7 +432,6 @@ function drawCut(a, Pp) {
   for (let c = 0; c < N / 2; c++) { const i = 2 * c, v = (Pp[i] + Pp[i + 1] + Pp[i + 2]) / (3 * pm);
     G.cells[c].setAttribute('d', 'M' + P2(out[i][0], out[i][1]) + 'L' + P2(out[i + 1][0], out[i + 1][1]) + 'L' + P2(out[i + 2][0], out[i + 2][1]) + 'L' + P2(inn[i + 2][0], inn[i + 2][1]) + 'L' + P2(inn[i + 1][0], inn[i + 1][1]) + 'L' + P2(inn[i][0], inn[i][1]) + 'Z');
     G.cells[c].setAttribute('fill-opacity', (0.8 * Math.pow(v, 1.4)).toFixed(3)); }
-  { const q = px((out[ipk][0] + inn[ipk][0]) / 2, (out[ipk][1] + inn[ipk][1]) / 2); G.peak.setAttribute('cx', q[0]); G.peak.setAttribute('cy', q[1]); }
   /* tongue: upper surface is the moving wall from root to tip; underside closes through the floor of the mouth */
   const u = clamp((S.p.coA - 0.5) / 1.5, 0, 1), us = u * u * (3 - 2 * u), ap = S.p.apical ? 1 : 0;
   /* apical (sygyt): the tip itself goes up to the ridge. Otherwise the tip rests behind the lower teeth and the tongue body does the shaping. */
